@@ -38,6 +38,16 @@ cd "working now"
 
 The other person unpacks it anywhere and double-clicks **Save for Later.exe**.
 
+## Landing page
+
+`site\index.html` is the public page: screenshots, download buttons, privacy note and FAQ. Everything it needs is inside `site\`, so uploading that folder is the whole job.
+
+1. Upload `site\` to any static host (Cloudflare Pages, GitHub Pages, Netlify — no build step).
+2. Put the host address in `package.json` (`"updateFeed": "https://…/downloads/latest.json"`) and run `node scripts/feed.js --base https://…/downloads/`, so the app's updates come from the same place as the download button.
+3. Re-copy `app to public\*` into `site\downloads\` whenever you cut a new version (that folder is git-ignored; the page is source).
+
+Screenshots are `site\img\app-home.jpg` and `app-library.jpg`, taken at 1920×1040 and scaled to 1600px wide. Replace them with fresh ones after a visual change.
+
 ## Updates
 
 Both files in `app to public` are all an update feed needs: `latest.json` sits beside the installer and points at it. Upload the folder somewhere public and put that address in `package.json` (`"updateFeed": "https://…/latest.json"`) before building, so every copy checks the same feed with nothing typed; a single copy can also be pointed at it under **Settings → Updates**. `node scripts/feed.js --base https://…/` writes the full download address into the feed for you.

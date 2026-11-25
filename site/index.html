@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Save for Later — save video links, find them later</title>
+<meta name="description" content="A small Windows app for the video links you save and forget. Paste a TikTok, Instagram, Facebook or YouTube link, get a cover card you recognise, watch it in the app." />
+
+<meta property="og:type" content="website" />
+<meta property="og:title" content="Save for Later — save video links, find them later" />
+<meta property="og:description" content="Paste a link, get a cover card, watch it in the app. Portable Windows app, nothing leaves your PC." />
+<meta property="og:image" content="img/app-home.jpg" />
+<meta name="twitter:card" content="summary_large_image" />
+
+<link rel="icon" href="img/icon.png" />
+<style>
+  :root {
+    --bg: #08080a;
+    --panel: #0f0f13;
+    --panel-2: #14141a;
+    --line: rgba(255, 255, 255, 0.09);
+    --text: #e5e9ec;
+    --muted: #94949f;
+    --yellow: #fde74c;
+    --blue: #5b7c99;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  a { color: inherit; }
+
+  .wrap {
+    width: min(1120px, calc(100% - 48px));
+    margin: 0 auto;
+  }
+
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 26px 0;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .brand img { width: 22px; height: 22px; border-radius: 6px; }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 12px 18px;
+    border-radius: 12px;
+    font-size: 14px;
+    font-weight: 600;
+    text-decoration: none;
+    border: 1px solid transparent;
+    transition: transform 0.18s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+
+  .btn:hover { transform: translateY(-1px); }
+
+  .btn-primary {
+    background: var(--yellow);
+    color: #16160f;
+    box-shadow: 0 10px 30px rgba(253, 231, 76, 0.18);
+  }
+
+  .btn-ghost {
+    background: rgba(255, 255, 255, 0.04);
+    border-color: var(--line);
+    color: var(--text);
+  }
+
+  .hero {
+    display: grid;
+    grid-template-columns: 1.05fr 0.95fr;
+    gap: 56px;
+    align-items: center;
+    padding: 40px 0 24px;
+  }
+
+  .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 22px;
+  }
+
+  .eyebrow::before {
+    content: "";
+    width: 26px;
+    height: 1px;
+    background: var(--yellow);
+    display: block;
+  }
+
+  h1 {
+    font-size: clamp(38px, 5.4vw, 68px);
+    line-height: 0.98;
+    letter-spacing: -0.035em;
+    margin: 0 0 22px;
+    font-weight: 700;
+  }
+
+  h1 em {
+    font-style: normal;
+    color: var(--yellow);
+    display: block;
+  }
+
+  .lead {
+    font-size: 17px;
+    line-height: 1.65;
+    color: #b6b6c0;
+    margin: 0 0 28px;
+    max-width: 46ch;
+  }
+
+  .actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
+
+  .meta {
+    margin-top: 16px;
+    font-size: 12.5px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  .meta strong { color: #cfd2d6; font-weight: 500; }
+
+  .shot {
+    border: 1px solid var(--line);
+    border-radius: var(--radius);
+    overflow: hidden;
+    background: var(--panel);
+    box-shadow: 0 40px 90px rgba(0, 0, 0, 0.55);
+  }
+
+  .shot img { display: block; width: 100%; height: auto; }
+
+  section { padding: 74px 0; }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 30px;
+  }
+
+  h2 {
+    font-size: 26px;
+    letter-spacing: -0.02em;
+    margin: 0;
+    font-weight: 600;
+  }
+
+  .section-head p { margin: 0; color: var(--muted); font-size: 14px; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 16px;
+  }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 22px;
+  }
+
+  .card h3 {
+    font-size: 15px;
+    margin: 0 0 8px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+  }
+
+  .card p { margin: 0; font-size: 13.5px; line-height: 1.65; color: #9c9caa; }
+
+  .dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--yellow);
+    display: inline-block;
+    margin-bottom: 16px;
+  }
+
+  .card:nth-child(3n + 1) .dot { background: var(--yellow); }
+  .card:nth-child(3n + 2) .dot { background: var(--blue); }
+  .card:nth-child(3n + 3) .dot { background: #e5e9ec; }
+
+  .wide-shot { margin-top: 16px; }
+
+  .faq { display: grid; gap: 2px; border-top: 1px solid var(--line); }
+
+  details {
+    border-bottom: 1px solid var(--line);
+    padding: 18px 2px;
+  }
+
+  summary {
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    list-style: none;
+    display: flex;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  summary::-webkit-details-marker { display: none; }
+  summary::after { content: "+"; color: var(--muted); }
+  details[open] summary::after { content: "−"; }
+
+  details p {
+    margin: 12px 0 0;
+    color: #9c9caa;
+    font-size: 14px;
+    line-height: 1.7;
+    max-width: 74ch;
+  }
+
+  .privacy {
+    border: 1px solid var(--line);
+    background: linear-gradient(180deg, rgba(253, 231, 76, 0.05), rgba(255, 255, 255, 0.01));
+    border-radius: var(--radius);
+    padding: 30px 32px;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 24px;
+    align-items: center;
+  }
+
+  .privacy .lock {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    display: grid;
+    place-items: center;
+    background: rgba(253, 231, 76, 0.12);
+    color: var(--yellow);
+    font-size: 20px;
+  }
+
+  .privacy h2 { font-size: 19px; margin-bottom: 8px; }
+  .privacy p { margin: 0; color: #a4a4b0; font-size: 14px; line-height: 1.7; }
+
+  footer {
+    border-top: 1px solid var(--line);
+    margin-top: 40px;
+    padding: 26px 0 40px;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    justify-content: space-between;
+    color: var(--muted);
+    font-size: 12.5px;
+  }
+
+  footer a { color: #b9bcc2; text-decoration: none; }
+  footer a:hover { color: var(--yellow); }
+
+  @media (max-width: 900px) {
+    .hero { grid-template-columns: 1fr; gap: 34px; padding-top: 20px; }
+    .grid { grid-template-columns: 1fr 1fr; }
+    .privacy { grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 620px) {
+    .grid { grid-template-columns: 1fr; }
+    header .btn span { display: none; }
+    section { padding: 56px 0; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    * { transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <div class="brand"><img src="img/icon.png" alt="" /> Save for Later</div>
+    <a class="btn btn-primary" href="downloads/Save%20for%20Later%20Setup%201.0.0.exe" download>
+      <span>Download for Windows</span>
+    </a>
+  </header>
+
+  <div class="hero">
+    <div>
+      <p class="eyebrow">Windows desktop app</p>
+      <h1>Save it now.<em>Find it later.</em></h1>
+      <p class="lead">
+        The videos you meant to come back to, all in one place. Paste a TikTok,
+        Instagram, Facebook or YouTube link — Later reads the cover and title and
+        shows it as a card you recognise at a glance.
+      </p>
+      <div class="actions">
+        <a class="btn btn-primary" href="downloads/Save%20for%20Later%20Setup%201.0.0.exe" download>
+          Download installer · 139 MB
+        </a>
+        <a class="btn btn-ghost" href="downloads/Save%20for%20Later%201.0.0%20win-x64.zip" download>
+          Portable zip · 177 MB
+        </a>
+      </div>
+      <p class="meta">
+        Windows 10 / 11, 64-bit. Free, no account, nothing to sign up for.<br />
+        <strong>Unsigned build:</strong> Windows may say “unrecognized app” — click
+        <strong>More info → Run anyway</strong>.
+      </p>
+    </div>
+
+    <div class="shot">
+      <img src="img/app-home.jpg" width="1600" height="867" alt="The Save for Later home screen with a glowing paste bar and recently saved videos" />
+    </div>
+  </div>
+</div>
+
+<section class="wrap">
+  <div class="section-head">
+    <h2>Everything you saved, actually findable</h2>
+    <p>One library, sorted the way you think</p>
+  </div>
+  <div class="shot wide-shot">
+    <img src="img/app-library.jpg" width="1600" height="867" alt="The video library grid with 9:16 cover cards" loading="lazy" />
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="section-head">
+    <h2>What it does</h2>
+    <p>Small app, few opinions</p>
+  </div>
+  <div class="grid">
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Cover cards, not links</h3>
+      <p>The cover and title are pulled from the link and shown in a 9:16 frame, with a blurred copy filling the background so landscape videos are never cropped.</p>
+    </div>
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Paste many at once</h3>
+      <p>One link per line. The whole batch is read in the background and appears as cards while you keep working.</p>
+    </div>
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Quality that matches your line</h3>
+      <p>Later measures your download speed and starts at 1080p, 720p, 480p or 360p. The player can switch to any size the video offers, up to 8K, without losing your place.</p>
+    </div>
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Collections and favourites</h3>
+      <p>Group by topic with your own colour and icon. Favorites on top, Trash for the rest, and two sort orders when a collection gets long.</p>
+    </div>
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Downloads at full quality</h3>
+      <p>Save any video as an .mp4 at the best quality the site offers, with a Save-As dialog and a chime when it is done.</p>
+    </div>
+    <div class="card">
+      <span class="dot"></span>
+      <h3>Portable and updatable</h3>
+      <p>Links, covers and settings live in a <code>data</code> folder next to the app — move the folder and everything comes with you. New versions install from inside the app.</p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="privacy">
+    <div class="lock">&#9679;</div>
+    <div>
+      <h2>Nothing leaves your PC</h2>
+      <p>
+        Your links, covers, settings and downloads never leave your computer and are
+        not sent to any server. Liking a video means the app asks that site for the
+        page's details, the same way your browser would. Browser cookies are read
+        locally, only to open a private or age-restricted link, and are never uploaded.
+      </p>
+    </div>
+  </div>
+</section>
+
+<section class="wrap">
+  <div class="section-head">
+    <h2>Questions people actually ask</h2>
+    <p>Before you download</p>
+  </div>
+  <div class="faq">
+    <details>
+      <summary>Windows says the app is unrecognized — is it safe?</summary>
+      <p>The build is not code-signed yet, so Windows SmartScreen shows a warning for any app it has not seen before. Click <strong>More info</strong> then <strong>Run anyway</strong>. The source is public, and the installer only unpacks the app — no services, no background tasks, no telemetry.</p>
+    </details>
+    <details>
+      <summary>Does it work on Mac or Linux?</summary>
+      <p>Not yet. This is a Windows x64 build. macOS would need its own build and Apple signing, which is a separate job.</p>
+    </details>
+    <details>
+      <summary>Do I need an account or a login?</summary>
+      <p>No. There is no account, no sync and no server. TikTok, YouTube, X, Vimeo and Reddit work without logging in.</p>
+    </details>
+    <details>
+      <summary>What about private or age-restricted links?</summary>
+      <p>Turn on <strong>Browser cookies</strong> in the app and it reads your logged-in session locally. Recent Chrome and Edge versions encrypt cookies in a way the downloader cannot read, so this works reliably with Firefox; if a browser's store cannot be read, Later skips it and says the link needs a session.</p>
+    </details>
+    <details>
+      <summary>Where do my saved videos go?</summary>
+      <p>Into the folder you pick in the Save-As dialog. The library itself stays in <code>data\library.json</code> next to the app, so uninstalling never touches your files.</p>
+    </details>
+    <details>
+      <summary>How do updates work?</summary>
+      <p>The app checks its update feed on launch and installs a new version when you ask it to. Your library is untouched by updates.</p>
+    </details>
+  </div>
+</section>
+
+<div class="wrap">
+  <footer>
+    <div>Save for Later 1.0.0 — built with Electron and yt-dlp.</div>
+    <div>
+      <a href="LICENSE">MIT license</a> ·
+      <a href="CHANGELOG.md">Changelog</a> ·
+      <a href="downloads/latest.json">Update feed</a>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>
