@@ -1,0 +1,77 @@
+# Save for Later
+
+A small desktop app for the video links you save and forget.
+
+Paste a TikTok, Instagram, Facebook or YouTube link. It grabs the cover and title, and shows it as a 9:16 card you can recognise at a glance. Click a card to play the video in the app, or use the title to open the original page.
+
+## Use it
+
+Double-click **Save for Later** on your Desktop, paste a link, press Enter.
+
+Paste several at once — one per line.
+
+Video quality follows your connection: the app measures your download speed in the background and Auto starts at 1080p, 720p, 480p or 360p to match, dropping lower on a slow line so playback never stalls. Portrait clips are measured on their short side, so a 720x1280 reel counts as 720p. The quality button in the player lists every size the video actually offers — up to 4K/8K — and switches to it without losing your place.
+
+## Where things live
+
+| What | Where |
+| --- | --- |
+| Links and settings | `working now\Save for Later-win32-x64\data\library.json` |
+| Cover images | `working now\Save for Later-win32-x64\data\thumbs\` |
+| The app itself | `working now\Save for Later-win32-x64\Save for Later.exe` |
+| Bundled yt-dlp | `working now\Save for Later-win32-x64\resources\bin\yt-dlp.exe` |
+
+## Ship it
+
+The app lives in `working now\Save for Later-win32-x64`; nothing outside it is needed, because yt-dlp is inside it. The ready-to-upload files are `app to public\Save for Later 1.0.0 win-x64.zip` (portable) and `app to public\Save for Later Setup 1.0.0.exe` (installer). The zip deliberately leaves out `data\`, so your links and covers stay private.
+
+To rebuild the portable zip after `npm run pack`:
+
+```powershell
+cd "working now"
+& "C:\Program Files\7-Zip\7z.exe" a -tzip -mx=5 `
+  "..\app to public\Save for Later 1.0.0 win-x64.zip" `
+  "Save for Later-win32-x64" -xr!data
+```
+
+(`tar -a` writes the zip uncompressed, which more than doubles the download — 410 MB instead of 185 MB.)
+
+The other person unpacks it anywhere and double-clicks **Save for Later.exe**.
+
+## Updates
+
+Both files in `app to public` are all an update feed needs: `latest.json` sits beside the installer and points at it. Upload the folder somewhere public and put that address in `package.json` (`"updateFeed": "https://…/latest.json"`) before building, so every copy checks the same feed with nothing typed; a single copy can also be pointed at it under **Settings → Updates**. `node scripts/feed.js --base https://…/` writes the full download address into the feed for you.
+
+Windows may show a SmartScreen warning ("unrecognized app") because the exe is not code-signed: **More info → Run anyway**. Code signing removes that prompt. If the folder is somewhere read-only such as `Program Files`, the library is kept in the user's Windows app data folder instead of next to the exe.
+
+## Develop
+
+```sh
+npm start          # run from source
+npm run pack       # rebuild working now\Save for Later-win32-x64\Save for Later.exe
+npm run installer  # rebuild app to public\Save for Later Setup 1.0.0.exe
+node scripts/test-fetch.js <url>   # check a link without opening the app
+```
+
+## Instagram and Facebook
+
+Turn on **Browser cookies** in the bottom-left corner and Later will read your logged-in browser session (it tries Chrome, then Edge, then Firefox).
+
+Caveat: recent Chrome and Edge versions encrypt cookies in a way yt-dlp cannot read, so this may fail there. Firefox still works. If a browser's cookie store cannot be read, Later skips it and tries the next one; if a link fails, it will tell you it needs a session.
+
+## Privacy
+
+Nothing leaves your PC. Your links, covers, settings and downloads never leave your computer and are not sent to any server. Liking a video means the app asks YouTube, TikTok, Instagram and the like for that page's details, exactly as your browser would. Browser cookies are read locally and only to make a private or age-restricted link work; they are never uploaded, stored by Later or shared.
+
+## License
+
+MIT — see `LICENSE`. Changes are listed in `CHANGELOG.md`.
+
+## Notes
+
+- Everything is portable: your links and covers live in `data\` right next to `Save for Later.exe`. Move the folder and it all comes with you.
+- `npm run pack` stashes `data\` before rebuilding and puts it back, so rebuilding never wipes your library.
+- `yt-dlp` ships in `resources\bin\`, so there is nothing to install. If a site changes and links stop reading, replace `yt-dlp.exe` with a newer release build; `bin\NOTICE.txt` records the bundled version.
+- No `ffmpeg` is needed: when a site offers its best picture only as a separate video track, Later plays it together with the site's audio track, keeping full quality. If that sound track cannot load, it falls back to a single file that has both.
+- TikTok, YouTube, X, Vimeo and Reddit work without logging in.
+- Covers are shown whole inside the 9:16 frame, with a blurred copy filling the background, so landscape videos are not cropped.
