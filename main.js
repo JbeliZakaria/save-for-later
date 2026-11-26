@@ -736,8 +736,8 @@ async function chooseDownloadTarget(item, audio = false) {
     picked = await dialog.showSaveDialog(win, {
       title: audio ? 'Save the audio to your PC' : 'Save the video to your PC',
       buttonLabel: 'Download here',
-      defaultPath: path.join(folder, fallbackName + (audio ? '.m4a' : '.mp4')),
-      filters: audio ? [{ name: 'Audio', extensions: ['m4a'] }] : [{ name: 'Video', extensions: ['mp4'] }],
+      defaultPath: path.join(folder, fallbackName + (audio ? '.mp3' : '.mp4')),
+      filters: audio ? [{ name: 'Audio', extensions: ['mp3'] }] : [{ name: 'Video', extensions: ['mp4'] }],
       properties: ['showOverwriteConfirmation', 'createDirectory'],
     })
   } catch {
@@ -1479,6 +1479,9 @@ function looksLikeVideoInfo(info) {
 
 function cleanError(err, fallback = 'Something went wrong.') {
   const raw = String((err && err.message) || err || 'Something went wrong.')
+  if (/FFMPEG_MISSING/i.test(raw)) {
+    return 'Saving an MP3 needs ffmpeg on this PC. Install ffmpeg and reopen Later, or download the video instead.'
+  }
   if (/ENOENT|not found on this PC/i.test(raw)) return 'yt-dlp was not found on this PC.'
   if (/TIMED_OUT|took too long/i.test(raw)) {
     return 'That link took too long to read. Check it is a single video link and try again.'

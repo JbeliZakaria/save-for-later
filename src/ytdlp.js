@@ -934,17 +934,20 @@ async function downloadMedia(url, { dir, name, cookies = false, onProgress, exac
 
 /* --------------------------------------------------------------- audio only */
 
-// The sound of a video on its own, at the best quality the site will give. AAC
-// is preferred because Windows, phones and car stereos all play it; yt-dlp falls
-// back to whatever the site has when there is no AAC track. With ffmpeg present
-// the track is remuxed to .m4a (a copy, not a re-encode, when it is already AAC)
-// and only converted when the source is another codec.
+// The sound of a video on its own, saved as an MP3 so it plays in a car stereo,
+// on an old phone or in any editor. The best audio track the site offers is the
+// source and `--audio-quality 0` is the best setting the encoder takes (VBR V0,
+// roughly 245 kbps), so nothing is thrown away on the way to the file. An MP3 is
+// written by ffmpeg, which the app already needs to merge a high-quality video.
 async function downloadAudio(url, { dir, name, cookies = false, onProgress, exact = false } = {}) {
   if (!dir) throw new Error('NO_DOWNLOAD_FOLDER')
+  const ffmpeg = findFfmpeg()
+  // Without ffmpeg there is no encoder, and handing back an .m4a named .mp3 is
+  // worse than saying so.
+  if (!ffmpeg) throw new Error('FFMPEG_MISSING')
   fs.mkdirSync(dir, { recursive: true })
   const stem = exact ? safeFileName(name) : uniqueStem(dir, safeFileName(name))
   const output = path.join(dir, stem + '.%(ext)s')
-  const ffmpeg = findFfmpeg()
 
   const argsFor = (browser) => {
     const args = [
@@ -958,17 +961,21 @@ async function downloadAudio(url, { dir, name, cookies = false, onProgress, exac
       '20',
       '--retries',
       '3',
-      // Best audio track, richest bitrate first. Without ffmpeg nothing can be
-      // converted, so an AAC track is asked for by name to keep the file playable.
+      // Best audio track, richest bitrate first; the encoder is what decides
+      // the final format.
       '-f',
-      ffmpeg ? 'ba' : 'ba[acodec^=mp4a]/ba',
+      'ba',
       '-S',
-      'abr,acodec:mp4a',
-    ]
-    if (ffmpeg) {
+      'abr',
       // 0 is the highest audio quality yt-dlp will ask the encoder for.
-      args.push('-x', '--audio-format', 'm4a', '--audio-quality', '0', '--ffmpeg-location', path.dirname(ffmpeg))
-    }
+      '-x',
+      '--audio-format',
+      'mp3',
+      '--audio-quality',
+      '0',
+      '--ffmpeg-location',
+      path.dirname(ffmpeg),
+    ]
     args.push(
       '--progress-template',
       'download:__PROG__%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress._percent_str)s',

@@ -3691,7 +3691,7 @@ function openDownloadMenu(anchorEl, item) {
     item.id +
     '" type="button">' +
     icon('music', 16, 'menu-icon') +
-    '<span class="menu-text"><span>Audio only</span><span class="menu-note">M4A \u00b7 best quality</span></span>' +
+    '<span class="menu-text"><span>Audio only</span><span class="menu-note">MP3 \u00b7 best quality</span></span>' +
     '</button>'
 
   document.body.append(menu)
