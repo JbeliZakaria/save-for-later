@@ -141,10 +141,18 @@ function collectionItems(id) {
   const order = collectionOrder(id)
   if (order.length) {
     const rank = new Map(order.map((itemId, index) => [itemId, index]))
+    // A video saved after the arrangement was made has no position in it. It is
+    // new, so Newest first has to put it in front of the arranged cards; the
+    // old fallback ranked it last, which is why a fresh paste never showed up
+    // at the top of a collection that had ever been dragged into an order.
+    const unplaced = mode === 'oldest' ? Number.MAX_SAFE_INTEGER : -1
+    const rankOf = (item) => (rank.has(item.id) ? rank.get(item.id) : unplaced)
     return [...list].sort((a, b) => {
-      const left = rank.has(a.id) ? rank.get(a.id) : Number.MAX_SAFE_INTEGER
-      const right = rank.has(b.id) ? rank.get(b.id) : Number.MAX_SAFE_INTEGER
+      const left = rankOf(a)
+      const right = rankOf(b)
       if (left !== right) return left - right
+      // The arranged cards keep their places; only the unplaced ones need a
+      // date between themselves.
       return SORTERS[mode](a, b)
     })
   }
