@@ -382,6 +382,12 @@ function videoLinkProblem(input) {
   const site = (name) => host === name || host.endsWith('.' + name)
   const notVideo = (label) => `That ${label} link is not a single video. Open the video and paste its own address.`
 
+  // Share links are what a phone's Share button hands you: Facebook's
+  // /share/r/…, Instagram's /share/reel/… and TikTok's /share/video/… hide a
+  // real video behind a short code, so they go to the reader rather than the
+  // stricter per-site checks below, which only know the long addresses.
+  if (/^\/share\//.test(path)) return ''
+
   if (site('youtube.com') || site('youtube-nocookie.com')) {
     if (path === '/watch' && url.searchParams.get('v')) return ''
     if (/^\/(shorts|embed|live)\/[^/]+/.test(path)) return ''
