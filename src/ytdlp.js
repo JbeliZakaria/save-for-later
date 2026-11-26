@@ -133,9 +133,10 @@ function findBin() {
   return (cachedBin = process.platform === 'win32' ? 'yt-dlp' : 'yt-dlp')
 }
 
-// Joining the best picture and the best sound into one file needs ffmpeg. The
-// app ships yt-dlp only, so a copy placed in bin/ next to it, or one already on
-// the PATH, is what unlocks the top rendition of a site.
+// Joining the best picture and the best sound into one file needs ffmpeg, and so
+// does writing an MP3. A copy ships in bin/ next to yt-dlp, so this works on a
+// PC with nothing installed; LATER_FFMPEG and the PATH are only fallbacks for
+// testing a different build.
 let cachedFfmpeg = null
 function findFfmpeg() {
   if (cachedFfmpeg !== null) return cachedFfmpeg

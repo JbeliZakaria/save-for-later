@@ -20,6 +20,7 @@ Video quality follows your connection: the app measures your download speed in t
 | Cover images | `working now\Save for Later-win32-x64\data\thumbs\` |
 | The app itself | `working now\Save for Later-win32-x64\Save for Later.exe` |
 | Bundled yt-dlp | `working now\Save for Later-win32-x64\resources\bin\yt-dlp.exe` |
+| Bundled ffmpeg | `working now\Save for Later-win32-x64\resources\bin\ffmpeg.exe` |
 
 ## Ship it
 
@@ -82,6 +83,6 @@ MIT — see `LICENSE`. Changes are listed in `CHANGELOG.md`.
 - Everything is portable: your links and covers live in `data\` right next to `Save for Later.exe`. Move the folder and it all comes with you.
 - `npm run pack` stashes `data\` before rebuilding and puts it back, so rebuilding never wipes your library.
 - `yt-dlp` ships in `resources\bin\`, so there is nothing to install. If a site changes and links stop reading, replace `yt-dlp.exe` with a newer release build; `bin\NOTICE.txt` records the bundled version.
-- No `ffmpeg` is needed: when a site offers its best picture only as a separate video track, Later plays it together with the site's audio track, keeping full quality. If that sound track cannot load, it falls back to a single file that has both.
+- `ffmpeg` ships in `resources\bin\` too, so **Save audio (.mp3)** works on a PC with nothing installed, and the best picture can be merged with the best sound. Nothing outside the app folder is needed.
 - TikTok, YouTube, X, Vimeo and Reddit work without logging in.
 - Covers are shown whole inside the 9:16 frame, with a blurred copy filling the background, so landscape videos are not cropped.
