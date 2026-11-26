@@ -917,7 +917,7 @@ function renderWelcome() {
 
   const recent = items.map((item) => `
     <div class="welcome-mini-item" data-item-id="${escapeHtml(item.id)}">
-      <button class="welcome-mini-open" type="button" data-welcome-action="play" data-id="${escapeHtml(item.id)}" aria-label="Play ${escapeHtml(item.title || 'saved video')}" title="Play in Save for Later">
+      <button class="welcome-mini-open" type="button" data-welcome-action="play" data-id="${escapeHtml(item.id)}" aria-label="Play ${escapeHtml(item.title || 'saved video')}">
       <span class="welcome-mini-thumb">
         ${item.thumb ? `<img src="${escapeHtml(fileUrl(item.thumb))}" alt="" draggable="false" />` : '<span class="welcome-mini-placeholder"></span>'}
         <span class="welcome-mini-action-icon" aria-hidden="true">▶</span>

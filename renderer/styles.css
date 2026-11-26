@@ -3444,16 +3444,19 @@ body::after {
   gap: 0;
   padding: 10px 3px;
   border-bottom: 1px solid rgba(255, 255, 255, 0.055);
-  border-radius: 8px;
+  border-radius: 10px;
   cursor: pointer;
   transition: background 170ms ease, border-color 170ms ease;
 }
 
+/* One surface, one highlight. The row lights up and the button inside stays
+   clear: two tinted rectangles with different widths read as a broken, stepped
+   patch at the arrow column and repaint against each other while moving. */
 .welcome-mini-item:hover,
 .welcome-mini-item:focus-within,
 .welcome-mini-item.is-pointer-over {
-  border-bottom-color: rgba(253, 231, 76, 0.45);
-  background: rgba(253, 231, 76, 0.09);
+  border-bottom-color: transparent;
+  background: rgba(253, 231, 76, 0.08);
 }
 
 .welcome-mini-open {
@@ -3476,17 +3479,7 @@ body::after {
   text-align: left;
   z-index: 1;
   cursor: pointer;
-  transition: background 150ms ease;
-}
-
-.welcome-mini-open:hover {
-  background: rgba(253, 231, 76, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(253, 231, 76, 0.22);
-}
-
-.welcome-mini-item.is-pointer-over .welcome-mini-open {
-  background: rgba(253, 231, 76, 0.09);
-  box-shadow: inset 0 0 0 1px rgba(253, 231, 76, 0.22);
+  transition: color 150ms ease;
 }
 
 .welcome-mini-open:focus-visible,
@@ -3614,19 +3607,18 @@ body::after {
 }
 
 .welcome-mini-more:hover {
-  border-color: rgba(255, 255, 255, 0.08);
   color: #e8c76e;
-  background: rgba(255, 255, 255, 0.055);
-  transform: translateX(2px);
 }
 
+/* The arrow only changes colour. A bordered chip of its own sat on top of the
+   row highlight and read as a second, misplaced box. */
 .welcome-mini-item:hover .welcome-mini-more,
 .welcome-mini-item:focus-within .welcome-mini-more,
 .welcome-mini-item.is-pointer-over .welcome-mini-more {
   color: var(--accent);
-  border-color: rgba(253, 231, 76, 0.45);
-  background: rgba(253, 231, 76, 0.13);
-  transform: translateX(3px);
+  border-color: transparent;
+  background: transparent;
+  transform: none;
 }
 
 .welcome-mini-item:hover .welcome-mini-title,
