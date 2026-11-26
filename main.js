@@ -603,12 +603,12 @@ ipcMain.handle('library:add', async (event, payload) => {
     // The page was read anyway, so its stream URLs come for free. Caching them
     // here is what makes the first play of a freshly saved video instant.
     const autoCap = autoMaxHeight()
-    const infoStream = pickStreamFromInfo(info, { maxHeight: autoCap })
+    const infoStream = pickStreamFromInfo(info, { maxHeight: autoCap, auto: true })
     if (infoStream) {
       // Same key the player asks with, so the lookup is a hit rather than a
       // near miss on a differently normalised URL.
       const itemLink = parseLink(item.url)
-      streamCache.set(streamKey(itemLink ? itemLink.url : item.url, { maxHeight: autoCap }), {
+      streamCache.set(streamKey(itemLink ? itemLink.url : item.url, { maxHeight: autoCap, auto: true }), {
         stream: infoStream,
         at: Date.now(),
       })
@@ -1154,9 +1154,11 @@ function refreshAutoQuality(force = false) {
   return autoProbe
 }
 
-function streamKey(url, { combined = false, maxHeight = 0 } = {}) {
+function streamKey(url, { combined = false, maxHeight = 0, auto = false } = {}) {
   const cap = Number(maxHeight) > 1 ? Math.round(Number(maxHeight)) : 0
-  return STREAM_KEY_VERSION + '\n' + url + (combined ? '\ncombined' : '') + (cap ? '\n' + cap : '')
+  // Auto's class cap and a chosen height are different filters, so they are
+  // different entries even when the number is the same.
+  return STREAM_KEY_VERSION + '\n' + url + (combined ? '\ncombined' : '') + (cap ? '\n' + cap : '') + (auto ? '\nauto' : '')
 }
 
 // Every rendition of one video comes out of the same page read, so all of their
@@ -1188,15 +1190,15 @@ function prewarmStreamsFor(url) {
       qualityCache.set(link.url, { list, at: Date.now() })
     }
 
-    const caps = new Set([autoMaxHeight()])
+    const caps = [{ cap: autoMaxHeight(), auto: true }]
     for (const entry of list) {
       const height = Number(entry.height) || Number(entry.p) || 0
-      if (height > 1) caps.add(Math.round(height))
+      if (height > 1) caps.push({ cap: Math.round(height), auto: false })
     }
-    for (const cap of caps) {
-      const key = streamKey(link.url, { maxHeight: cap })
+    for (const { cap, auto } of caps) {
+      const key = streamKey(link.url, { maxHeight: cap, auto })
       if (streamCache.get(key)) continue
-      const stream = pickStreamFromInfo(info, { maxHeight: cap })
+      const stream = pickStreamFromInfo(info, { maxHeight: cap, auto })
       if (!stream) continue
       streamCache.set(key, { stream, at: Date.now() })
       rememberMediaAuth(stream, link.url)
@@ -1215,9 +1217,12 @@ function prewarmStreamsFor(url) {
 function resolveStream(link, { refresh = false, combined = false, maxHeight = 0 } = {}) {
   // Each rendition size is cached on its own, so the progressive fallback and a
   // deliberately lower quality never overwrite the best split pair.
-  // A chosen size wins; otherwise Auto asks for what the line can carry.
-  const cap = Number(maxHeight) > 1 ? Math.round(Number(maxHeight)) : autoMaxHeight()
-  const key = streamKey(link.url, { combined, maxHeight: cap })
+  // A chosen size wins; otherwise Auto asks for what the line can carry. Auto's
+  // number is a class (bounding both sides), a chosen one is a real height.
+  const chosen = Number(maxHeight) > 1
+  const cap = chosen ? Math.round(Number(maxHeight)) : autoMaxHeight()
+  const auto = !chosen
+  const key = streamKey(link.url, { combined, maxHeight: cap, auto })
   const cached = streamCache.get(key)
   if (!refresh && cached && Date.now() - cached.at < STREAM_TTL) {
     rememberMediaAuth(cached.stream, link.url)
@@ -1231,7 +1236,7 @@ function resolveStream(link, { refresh = false, combined = false, maxHeight = 0 
   const settings = store.state().settings
   const withCookies = settings.useChromeCookies && needsCookies(link.host)
 
-  const pending = getStreamUrl(link.url, { cookies: withCookies, combined, maxHeight: cap })
+  const pending = getStreamUrl(link.url, { cookies: withCookies, combined, maxHeight: cap, auto })
     .then((stream) => {
       if (stream) {
         streamCache.set(key, { stream, at: Date.now() })

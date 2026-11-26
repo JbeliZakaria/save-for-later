@@ -472,10 +472,18 @@ const AUTO_MAX_SIDE = 1280
 // the viewer picked a specific quality; without it Auto caps the short side at
 // 720p instead of taking whatever the site considers best (often 4K, which
 // stutters on ordinary hardware).
-function streamFormats({ combined = false, maxHeight = 0 } = {}) {
+//
+// A chosen size is a real height — picking 1440p means 2560x1440 — so it bounds
+// height alone. Auto's number is a class instead: its 1920 means 1920x1080 or
+// 1080x1920, so both sides are bounded. Without that, `[height<=1920]` also let
+// a 2560x1440 stream through and the player showed 1440p under a menu that had
+// just promised 1080p.
+function streamFormats({ combined = false, maxHeight = 0, auto = false } = {}) {
   const cap = Number(maxHeight) > 1 ? Math.min(Math.round(Number(maxHeight)), MAX_SIDE) : 0
   const bound = cap
-    ? `[height<=${cap}]`
+    ? auto
+      ? `[width<=${cap}][height<=${cap}]`
+      : `[height<=${cap}]`
     : `[width<=${AUTO_MAX_SIDE}][height<=${AUTO_MAX_SIDE}]`
 
   // One file with both tracks. Used when the separate audio track cannot play;
@@ -535,7 +543,7 @@ function qualitiesFromInfo(info) {
 // The same choice yt-dlp makes for `-f`, made here on a page that was already
 // read while the video was saved: the first play of a fresh save then costs no
 // extraction at all.
-function pickStreamFromInfo(info, { maxHeight = 0, combined = false } = {}) {
+function pickStreamFromInfo(info, { maxHeight = 0, combined = false, auto = false } = {}) {
   const formats = Array.isArray(info && info.formats) ? info.formats : []
   const cap = Number(maxHeight) > 1 ? Math.min(Math.round(Number(maxHeight)), MAX_SIDE) : 0
 
@@ -546,7 +554,12 @@ function pickStreamFromInfo(info, { maxHeight = 0, combined = false } = {}) {
     const height = Number(format.height)
     const width = Number(format.width)
     if (cap) {
-      if (!(height > 0) || height > cap) return false
+      // A cap is about the picture, and the separate audio track has no size
+      // to compare; dropping it here left no split pair to play, so every
+      // capped stream fell back to a combined file or a fresh extraction.
+      if (height > 0 && height > cap) return false
+      // Auto's cap is a class, so a 2560x1440 file is out of a 1080p answer.
+      if (auto && width > 0 && width > cap) return false
     } else if (height > 0 && width > 0) {
       if (width > AUTO_MAX_SIDE || height > AUTO_MAX_SIDE) return false
     }
@@ -586,7 +599,7 @@ async function listQualities(url, { cookies = false } = {}) {
   return qualitiesFromInfo(info)
 }
 
-async function getStreamUrl(url, { cookies = false, combined = false, maxHeight = 0 } = {}) {
+async function getStreamUrl(url, { cookies = false, combined = false, maxHeight = 0, auto = false } = {}) {
   const base = [
     '--get-url',
     '--no-playlist',
@@ -595,7 +608,7 @@ async function getStreamUrl(url, { cookies = false, combined = false, maxHeight 
     '--socket-timeout',
     '20',
     '-f',
-    streamFormats({ combined, maxHeight }),
+    streamFormats({ combined, maxHeight, auto }),
     // Resolution comes first so the highest playable rendition always wins:
     // sorting by codec first quietly picked a 1080p H.264 stream for a 4K
     // AV1/VP9 upload, and a 540p H.264 file for a TikTok that had 720p.
