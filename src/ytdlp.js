@@ -932,10 +932,80 @@ async function downloadMedia(url, { dir, name, cookies = false, onProgress, exac
   throw lastError || new Error('Could not download that video.')
 }
 
+/* --------------------------------------------------------------- audio only */
+
+// The sound of a video on its own, at the best quality the site will give. AAC
+// is preferred because Windows, phones and car stereos all play it; yt-dlp falls
+// back to whatever the site has when there is no AAC track. With ffmpeg present
+// the track is remuxed to .m4a (a copy, not a re-encode, when it is already AAC)
+// and only converted when the source is another codec.
+async function downloadAudio(url, { dir, name, cookies = false, onProgress, exact = false } = {}) {
+  if (!dir) throw new Error('NO_DOWNLOAD_FOLDER')
+  fs.mkdirSync(dir, { recursive: true })
+  const stem = exact ? safeFileName(name) : uniqueStem(dir, safeFileName(name))
+  const output = path.join(dir, stem + '.%(ext)s')
+  const ffmpeg = findFfmpeg()
+
+  const argsFor = (browser) => {
+    const args = [
+      '--no-playlist',
+      '--no-warnings',
+      '--newline',
+      // --print turns quiet mode on, and quiet mode drops progress entirely.
+      '--no-quiet',
+      '--no-mtime',
+      '--socket-timeout',
+      '20',
+      '--retries',
+      '3',
+      // Best audio track, richest bitrate first. Without ffmpeg nothing can be
+      // converted, so an AAC track is asked for by name to keep the file playable.
+      '-f',
+      ffmpeg ? 'ba' : 'ba[acodec^=mp4a]/ba',
+      '-S',
+      'abr,acodec:mp4a',
+    ]
+    if (ffmpeg) {
+      // 0 is the highest audio quality yt-dlp will ask the encoder for.
+      args.push('-x', '--audio-format', 'm4a', '--audio-quality', '0', '--ffmpeg-location', path.dirname(ffmpeg))
+    }
+    args.push(
+      '--progress-template',
+      'download:__PROG__%(progress.downloaded_bytes)s|%(progress.total_bytes_estimate)s|%(progress.speed)s|%(progress.eta)s|%(progress._percent_str)s',
+      '--print',
+      'after_move:__SAVED__%(filepath)s',
+      '--no-simulate',
+      '-o',
+      output,
+    )
+    addCookieArgs(args)
+    if (browser) args.push('--cookies-from-browser', browser)
+    args.push('--', url)
+    return args
+  }
+
+  const browsers = cookies ? [null, ...cookieBrowserOrder()] : [null]
+  let lastError = null
+
+  for (const browser of browsers) {
+    try {
+      const file = await runDownload(argsFor(browser), onProgress)
+      rememberCookieBrowser(browser, true)
+      return file || findDownloaded(dir, stem)
+    } catch (error) {
+      lastError = error
+      rememberCookieBrowser(browser, false, stripAnsi(String((error && error.message) || error)))
+    }
+  }
+
+  throw lastError || new Error('Could not download that audio.')
+}
+
 module.exports = {
   probeYtdlp,
   findFfmpeg,
   downloadMedia,
+  downloadAudio,
   safeFileName,
   parseLink,
   needsCookies,

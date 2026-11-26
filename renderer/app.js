@@ -1391,7 +1391,7 @@ function card(item) {
     ? `Downloading ${savingPercent}%`
     : savedFile
       ? 'Already downloaded — save another copy'
-      : 'Download video to this PC'
+      : 'Download video or audio to this PC'
   const downloadButton = `<button class="dl-btn ${savingBusy ? 'is-busy' : ''}" data-download="${item.id}" type="button" style="--p: ${savingPercent}%" title="${downloadLabel}" aria-label="${downloadLabel}">
           ${icon('download', 13, 'dl-glyph')}
           <span class="dl-fill"><span></span></span>
@@ -1628,7 +1628,8 @@ els.main.addEventListener('click', async (event) => {
     // Covers are play buttons; a click on the download button must not open the
     // player underneath it.
     event.preventDefault()
-    startDownload(downloadBtn.dataset.download)
+    const item = state.items.find((entry) => entry.id === downloadBtn.dataset.download)
+    if (item) openDownloadMenu(downloadBtn, item)
     return
   }
 
@@ -3672,6 +3673,49 @@ function closePlayer() {
   }, 220)
 }
 
+// A download can be the film or just its sound, so the button asks first: a
+// small menu in the shape of the title menu, saying what each choice saves.
+function openDownloadMenu(anchorEl, item) {
+  closeMenu()
+
+  menu = document.createElement('div')
+  menu.className = 'menu'
+  menu.innerHTML =
+    '<button data-kind="video" data-id="' +
+    item.id +
+    '" type="button">' +
+    icon('film', 16, 'menu-icon') +
+    '<span class="menu-text"><span>Video</span><span class="menu-note">MP4 \u00b7 best quality</span></span>' +
+    '</button>' +
+    '<button data-kind="audio" data-id="' +
+    item.id +
+    '" type="button">' +
+    icon('music', 16, 'menu-icon') +
+    '<span class="menu-text"><span>Audio only</span><span class="menu-note">M4A \u00b7 best quality</span></span>' +
+    '</button>'
+
+  document.body.append(menu)
+
+  const rect = anchorEl.getBoundingClientRect()
+  const width = menu.offsetWidth
+  const height = menu.offsetHeight
+  const left = Math.max(10, Math.min(rect.left, window.innerWidth - width - 12))
+  // The button sits at the bottom of a cover, so the menu opens upwards when
+  // there is no room underneath it.
+  let top = rect.bottom + 6
+  if (top + height > window.innerHeight - 12) top = rect.top - height - 6
+  top = Math.max(12, Math.min(top, window.innerHeight - height - 12))
+  menu.style.left = left + 'px'
+  menu.style.top = top + 'px'
+
+  menu.addEventListener('click', (event) => {
+    const button = event.target.closest('[data-kind]')
+    if (!button) return
+    closeMenu()
+    startDownload(button.dataset.id, button.dataset.kind)
+  })
+}
+
 function openTitleMenu(anchorEl, item) {
   closeMenu()
 
@@ -3727,8 +3771,7 @@ function openTitleMenu(anchorEl, item) {
       render()
       toast((result && result.error) || 'That file is no longer on this PC.', true)
     } else if (action === 'download') {
-      closeMenu()
-      startDownload(id)
+      openDownloadMenu(anchorEl, item)
     } else if (action === 'remove-title-menu') {
       closeMenu()
       applySnapshot(await window.later.trashItem(id))
@@ -4836,11 +4879,16 @@ function paintDownload(payload) {
   if (done) render()
 }
 
-async function startDownload(id) {
+function downloadLabelFor(kind) {
+  return kind === 'audio' ? 'Download audio to this PC' : 'Download video to this PC'
+}
+
+async function startDownload(id, kind = 'video') {
   const item = state.items.find((entry) => entry.id === id)
   if (!item) return
+  const audio = kind === 'audio'
   if (downloads.has(id)) {
-    toast('That video is downloading already.')
+    toast(audio ? 'That audio is downloading already.' : 'That video is downloading already.')
     return
   }
 
@@ -4849,26 +4897,27 @@ async function startDownload(id) {
   // card with a copy already on disk downloads again the same way.
   downloads.set(id, { percent: 0, phase: 'choosing' })
   const button = document.querySelector('.dl-btn[data-download="' + id + '"]')
+  const chooseLabel = audio ? 'Choose where to save the audio…' : 'Choose where to save…'
   if (button) {
     button.classList.add('is-busy')
     button.style.setProperty('--p', '0%')
-    button.title = 'Choose where to save…'
-    button.setAttribute('aria-label', 'Choose where to save…')
+    button.title = chooseLabel
+    button.setAttribute('aria-label', chooseLabel)
   }
 
-  const result = await window.later.download(id)
+  const result = await window.later.download(id, kind)
   if (result && result.ok) return
 
   downloads.delete(id)
   if (button) {
     button.classList.remove('is-busy')
-    const label = item.savedFile ? 'Already downloaded — save another copy' : 'Download video to this PC'
+    const label = item.savedFile ? 'Already downloaded — save another copy' : downloadLabelFor(kind)
     button.title = label
     button.setAttribute('aria-label', label)
   }
   // Closing the dialog is not a failure, so it says nothing.
   if (result && result.canceled) return
-  toast((result && result.error) || 'Could not download that video.', true)
+  toast((result && result.error) || (audio ? 'Could not download that audio.' : 'Could not download that video.'), true)
 }
 
 window.later.onDownloadProgress((payload) => {

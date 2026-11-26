@@ -7,7 +7,7 @@ contextBridge.exposeInMainWorld('later', {
   add: (url, index, total) => ipcRenderer.invoke('library:add', { url, index, total }),
   remove: (id) => ipcRenderer.invoke('library:remove', id),
   open: (id) => ipcRenderer.invoke('library:open', id),
-  download: (id) => ipcRenderer.invoke('library:download', id),
+  download: (id, kind) => ipcRenderer.invoke('library:download', id, kind),
   showSaved: (id) => ipcRenderer.invoke('library:showSaved', id),
   onDownloadProgress: (cb) => {
     const handler = (_event, message) => cb(message)

@@ -26,6 +26,7 @@ const {
   fetchInfo,
   downloadThumb,
   downloadMedia,
+  downloadAudio,
   safeFileName,
   needsCookies,
   parseLink,
@@ -721,8 +722,9 @@ function sendDownloadProgress(event, payload) {
 // The Save-As dialog is where the destination is decided. It opens before
 // anything is queued, so cancelling costs nothing and the chosen name is kept
 // exactly as typed.
-async function chooseDownloadTarget(item) {
+async function chooseDownloadTarget(item, audio = false) {
   const folder = downloadFolder()
+  const fallbackName = safeFileName(item.title || 'video')
   try {
     fs.mkdirSync(folder, { recursive: true })
   } catch {
@@ -732,10 +734,10 @@ async function chooseDownloadTarget(item) {
   let picked
   try {
     picked = await dialog.showSaveDialog(win, {
-      title: 'Save video to your PC',
+      title: audio ? 'Save the audio to your PC' : 'Save the video to your PC',
       buttonLabel: 'Download here',
-      defaultPath: path.join(folder, safeFileName(item.title || 'video') + '.mp4'),
-      filters: [{ name: 'Video', extensions: ['mp4'] }],
+      defaultPath: path.join(folder, fallbackName + (audio ? '.m4a' : '.mp4')),
+      filters: audio ? [{ name: 'Audio', extensions: ['m4a'] }] : [{ name: 'Video', extensions: ['mp4'] }],
       properties: ['showOverwriteConfirmation', 'createDirectory'],
     })
   } catch {
@@ -744,16 +746,18 @@ async function chooseDownloadTarget(item) {
   if (picked.canceled || !picked.filePath) return null
 
   const dir = path.dirname(picked.filePath)
-  const stem = path.basename(picked.filePath).replace(/\.[^.]+$/, '') || safeFileName(item.title || 'video')
+  const stem = path.basename(picked.filePath).replace(/\.[^.]+$/, '') || fallbackName
   return { dir, stem }
 }
 
-ipcMain.handle('library:download', async (event, id) => {
+ipcMain.handle('library:download', async (event, id, kind = 'video') => {
   const item = store.state().items.find((entry) => entry.id === id)
   if (!item) return { ok: false, error: 'That video is no longer in your library.' }
   if (pendingDownloads.has(id)) return { ok: true, queued: true }
+  // Two files can come out of one link: the film, or just its sound.
+  const audio = kind === 'audio'
 
-  const target = await chooseDownloadTarget(item)
+  const target = await chooseDownloadTarget(item, audio)
   if (!target) return { ok: false, canceled: true }
 
   const settings = store.state().settings
@@ -765,25 +769,26 @@ ipcMain.handle('library:download', async (event, id) => {
 
   downloadQueue = downloadQueue.then(async () => {
     try {
-      const file = await downloadMedia(item.url, {
-        dir: target.dir,
-        name: target.stem,
-        exact: true,
-        cookies: withCookies,
-        onProgress: (progress) =>
-          sendDownloadProgress(event, { id, phase: 'downloading', ...progress }),
-      })
+      const onProgress = (progress) =>
+        sendDownloadProgress(event, { id, phase: 'downloading', ...progress })
+      const options = { dir: target.dir, name: target.stem, exact: true, cookies: withCookies, onProgress }
+      const file = audio ? await downloadAudio(item.url, options) : await downloadMedia(item.url, options)
       if (!file) throw new Error('The file was not written to disk.')
-      store.patch(id, (entry) => ({ ...entry, savedFile: file, savedAt: Date.now() }))
+      store.patch(id, (entry) => ({
+        ...entry,
+        savedFile: file,
+        savedKind: audio ? 'audio' : 'video',
+        savedAt: Date.now(),
+      }))
       sendDownloadProgress(event, { id, percent: 100, phase: 'done', file })
-      logLine(`saved ${id} to ${file}`)
+      logLine(`saved ${audio ? 'audio' : 'video'} ${id} to ${file}`)
     } catch (error) {
       const message = String((error && error.message) || error)
       // A folder on a disconnected drive or one this account cannot write to is
       // the one failure a plain error text does not explain.
       const reason = /ENOENT|EACCES|EPERM|ENOSPC|no such file|permission denied|not available/i.test(message)
         ? 'That folder is not available. Choose another one.'
-        : cleanError(error)
+        : cleanError(error, audio ? 'Could not download that audio.' : 'Could not download that video.')
       sendDownloadProgress(event, { id, percent: 0, phase: 'error', error: reason })
     } finally {
       pendingDownloads.delete(id)
@@ -1472,7 +1477,7 @@ function looksLikeVideoInfo(info) {
   return Boolean(info.title) && Number(info.duration) > 0
 }
 
-function cleanError(err) {
+function cleanError(err, fallback = 'Something went wrong.') {
   const raw = String((err && err.message) || err || 'Something went wrong.')
   if (/ENOENT|not found on this PC/i.test(raw)) return 'yt-dlp was not found on this PC.'
   if (/TIMED_OUT|took too long/i.test(raw)) {
@@ -1505,5 +1510,6 @@ function cleanError(err) {
   if (/getaddrinfo|ENOTFOUND|EAI_AGAIN|network|connection|timed? ?out|timeout/i.test(raw)) {
     return "Couldn't reach that site. Check your connection and try again."
   }
-  return raw.split('\n').filter(Boolean).slice(-1)[0].replace(/^ERROR:\s*/i, '').slice(0, 240)
+  const last = raw.split('\n').filter(Boolean).slice(-1)[0].replace(/^ERROR:\s*/i, '').slice(0, 240)
+  return last || fallback
 }

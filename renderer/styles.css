@@ -2085,6 +2085,19 @@ h1 {
   background: rgba(255, 255, 255, 0.07);
 }
 
+/* A download choice names the file it saves, so a quiet note sits under it. */
+.menu-text {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.menu-note {
+  font-size: 11px;
+  color: #8a8a96;
+}
+
 /* Menu glyphs are line icons, matching the sidebar set. */
 .menu button > .menu-icon {
   flex: none;
