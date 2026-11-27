@@ -9,6 +9,7 @@
   "author": "Save for Later",
   "scripts": {
     "start": "electron .",
+    "web": "node web/server.js",
     "pack": "node scripts/pack.js",
     "installer": "electron-builder --win nsis",
     "feed": "node scripts/feed.js"

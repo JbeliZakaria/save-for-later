@@ -667,6 +667,7 @@ module.exports = {
   add,
   remove,
   patch,
+  cleanTitle,
   setCategory,
   setFavorite,
   setTitle,
