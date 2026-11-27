@@ -19,6 +19,9 @@ const PLATFORMS = [
 ]
 
 let cachedBin = null
+// A folder the app may write to, holding a yt-dlp it downloaded itself. It is
+// preferred over the copy that shipped inside the app install.
+let preferredBinDir = ''
 // A Netscape cookies.txt exported by the user. When set it is passed to every
 // yt-dlp call, which fixes Instagram/Facebook links on PCs where the browser's
 // cookie database cannot be decrypted.
@@ -106,6 +109,10 @@ function findBin() {
   // An explicit override still wins, for testing a newer build.
   const override = process.env.LATER_YTDLP
   if (override) candidates.push(override)
+
+  // An up-to-date copy the app downloaded for itself wins over the one that
+  // shipped with the install, which can only ever be as new as its build.
+  if (preferredBinDir) for (const name of names) candidates.push(path.join(preferredBinDir, name))
 
   // The copy that ships with the app: resources/bin once packaged, ./bin when
   // running from source. This is what lets a fresh download work with no
@@ -1009,7 +1016,23 @@ async function downloadAudio(url, { dir, name, cookies = false, onProgress, exac
   throw lastError || new Error('Could not download that audio.')
 }
 
+// Called when the downloaded copy lands, so the next lookup picks it up.
+function refreshBin() {
+  cachedBin = null
+}
+
+function setBinDir(dir) {
+  const next = String(dir || '')
+  if (next === preferredBinDir) return preferredBinDir
+  preferredBinDir = next
+  cachedBin = null
+  return preferredBinDir
+}
+
 module.exports = {
+  refreshBin,
+  setBinDir,
+  findBin,
   probeYtdlp,
   findFfmpeg,
   downloadMedia,

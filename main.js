@@ -40,7 +40,10 @@ const {
   setCookieJar,
   seedCookieJar,
   readCookiesFor,
+  setBinDir,
 } = require('./src/ytdlp')
+// Keeps the downloader itself current; the viewer is never asked to do it.
+const { ensureFresh: ensureYtdlpFresh } = require('./src/ytdlpupdate')
 
 const SMOKE = process.env.LATER_SMOKE === '1'
 if (SMOKE) app.setPath('userData', path.join(os.tmpdir(), 'later-smoke-profile'))
@@ -231,6 +234,8 @@ function applySettingsEffects() {
   // one) plus the cookies yt-dlp solves for a site's challenge - TikTok only
   // answers its media URLs to the session that extracted them.
   setCookieJar(path.join(dataDir(), 'cookies.txt'))
+  // A newer yt-dlp the app downloaded for itself lives here.
+  setBinDir(path.join(dataDir(), 'bin'))
   setCookiesFile(settings.cookiesFile || '')
   if (settings.cookiesFile) seedCookieJar(settings.cookiesFile)
 
@@ -396,6 +401,14 @@ if (hasLock) app.whenReady().then(() => {
   // after the window is up instead of in front of it.
   setTimeout(() => void refreshAutoQuality(), 5000)
   setInterval(() => void refreshAutoQuality(), AUTO_SAMPLE_TTL).unref?.()
+  // Sites change under an old downloader, so it is refreshed in the background:
+  // once shortly after the window opens, then every few hours for a PC that is
+  // left running. The module itself only contacts GitHub once a day.
+  if (!SMOKE || process.env.LATER_SMOKE_UPDATE === '1') {
+    const updateDownloader = () => void ensureYtdlpFresh({ dataDir: dataDir(), log: logLine })
+    setTimeout(updateDownloader, 6000)
+    setInterval(updateDownloader, 6 * 60 * 60 * 1000).unref?.()
+  }
   registerShortcuts()
 
   if (SMOKE) {

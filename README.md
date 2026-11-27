@@ -82,7 +82,7 @@ MIT — see `LICENSE`. Changes are listed in `CHANGELOG.md`.
 
 - Everything is portable: your links and covers live in `data\` right next to `Save for Later.exe`. Move the folder and it all comes with you.
 - `npm run pack` stashes `data\` before rebuilding and puts it back, so rebuilding never wipes your library.
-- `yt-dlp` ships in `resources\bin\`, so there is nothing to install. If a site changes and links stop reading, replace `yt-dlp.exe` with a newer release build; `bin\NOTICE.txt` records the bundled version.
+- `yt-dlp` ships in `resources\bin\`, so there is nothing to install. Sites change constantly, so Later also keeps it current by itself: once a day it asks GitHub for the newest release, checks the published SHA2-256 checksum, and writes the file to `data\bin\yt-dlp.exe`, which it prefers over the shipped copy. Nothing is asked of the viewer. `bin\NOTICE.txt` records the version that was shipped.
 - `ffmpeg` ships in `resources\bin\` too, so **Save audio (.mp3)** works on a PC with nothing installed, and the best picture can be merged with the best sound. Nothing outside the app folder is needed.
 - TikTok, YouTube, X, Vimeo and Reddit work without logging in.
 - Covers are shown whole inside the 9:16 frame, with a blurred copy filling the background, so landscape videos are not cropped.
