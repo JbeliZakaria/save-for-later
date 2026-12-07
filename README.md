@@ -4,6 +4,22 @@ A small desktop app for the video links you save and forget.
 
 Paste a TikTok, Instagram, Facebook or YouTube link. It grabs the cover and title, and shows it as a 9:16 card you can recognise at a glance. Click a card to play the video in the app, or use the title to open the original page.
 
+## Folders
+
+The app lives in `app/`; the website, docs, logo kit and dev helpers live in `extras/`. Only `README.md`, `LICENSE` and `CHANGELOG.md` sit at the root.
+
+| Folder | What is in it |
+| --- | --- |
+| `app/main.js`, `app/preload.js`, `app/src/`, `app/renderer/`, `app/assets/` | The app's source |
+| `app/scripts/`, `app/build/` | Build scripts and electron-builder resources |
+| `app/release/working now/` | The unpacked app produced by `npm run pack` |
+| `app/release/app to public/` | The installer, the portable zip and `latest.json` |
+| `extras/website/site/` | The landing page plus local copies of the binaries |
+| `extras/website/cloudflare-upload/` | The exact folder you drag into Cloudflare |
+| `extras/tools/` | Local site server and one-off check scripts |
+| `extras/docs/screenshots/` | Design and smoke-test screenshots |
+| `extras/Save-for-Later-Logo-Kit/` | Logos: svg, png, favicons and the presentation |
+
 ## Use it
 
 Double-click **Save for Later** on your Desktop, paste a link, press Enter.
@@ -16,22 +32,22 @@ Video quality follows your connection: the app measures your download speed in t
 
 | What | Where |
 | --- | --- |
-| Links and settings | `working now\Save for Later-win32-x64\data\library.json` |
-| Cover images | `working now\Save for Later-win32-x64\data\thumbs\` |
-| The app itself | `working now\Save for Later-win32-x64\Save for Later.exe` |
-| Bundled yt-dlp | `working now\Save for Later-win32-x64\resources\bin\yt-dlp.exe` |
-| Bundled ffmpeg | `working now\Save for Later-win32-x64\resources\bin\ffmpeg.exe` |
+| Links and settings | `app\release\working now\Save for Later-win32-x64\data\library.json` |
+| Cover images | `app\release\working now\Save for Later-win32-x64\data\thumbs\` |
+| The app itself | `app\release\working now\Save for Later-win32-x64\Save for Later.exe` |
+| Bundled yt-dlp | `app\release\working now\Save for Later-win32-x64\resources\bin\yt-dlp.exe` |
+| Bundled ffmpeg | `app\release\working now\Save for Later-win32-x64\resources\bin\ffmpeg.exe` |
 
 ## Ship it
 
-The app lives in `working now\Save for Later-win32-x64`; nothing outside it is needed, because yt-dlp is inside it. The ready-to-upload files are `app to public\Save for Later 1.0.0 win-x64.zip` (portable) and `app to public\Save for Later Setup 1.0.0.exe` (installer). The zip deliberately leaves out `data\`, so your links and covers stay private.
+The app lives in `app\release\working now\Save for Later-win32-x64`; nothing outside it is needed, because yt-dlp is inside it. The ready-to-upload files are `app\release\app to public\Save for Later 1.0.0 win-x64.zip` (portable) and `app\release\app to public\Save for Later Setup 1.0.0.exe` (installer). The zip deliberately leaves out `data\`, so your links and covers stay private.
 
 To rebuild the portable zip after `npm run pack`:
 
 ```powershell
-cd "working now"
+cd "app/release/working now"
 & "C:\Program Files\7-Zip\7z.exe" a -tzip -mx=5 `
-  "..\app to public\Save for Later 1.0.0 win-x64.zip" `
+  "..\..\release\app to public\Save for Later 1.0.0 win-x64.zip" `
   "Save for Later-win32-x64" -xr!data
 ```
 
@@ -41,26 +57,30 @@ The other person unpacks it anywhere and double-clicks **Save for Later.exe**.
 
 ## Landing page
 
-`site\index.html` is the public page: screenshots, download buttons, privacy note and FAQ. Everything it needs is inside `site\`, so uploading that folder is the whole job.
+`extras\website\site\index.html` is the public page: screenshots, download buttons, privacy note and FAQ. Everything it needs is inside `extras\website\site\`, so uploading that folder is the whole job.
 
-1. Upload `site\` to any static host (Cloudflare Pages, GitHub Pages, Netlify — no build step).
-2. Put the host address in `package.json` (`"updateFeed": "https://…/downloads/latest.json"`) and run `node scripts/feed.js --base https://…/downloads/`, so the app's updates come from the same place as the download button.
-3. Re-copy `app to public\*` into `site\downloads\` whenever you cut a new version (that folder is git-ignored; the page is source).
+1. Upload `extras\website\cloudflare-upload\` to any static host (Cloudflare Pages, GitHub Pages, Netlify — no build step).
+2. Put the host address in `package.json` (`"updateFeed": "https://…/downloads/latest.json"`) and run `node app/scripts/feed.js --base https://…/downloads/`, so the app's updates come from the same place as the download button.
+3. Re-copy `app\release\app to public\*` into `extras\website\site\downloads\` whenever you cut a new version (that folder is git-ignored; the page is source).
 
-Screenshots are `site\img\app-home.jpg` and `app-library.jpg`, taken at 1920×1040 and scaled to 1600px wide. Replace them with fresh ones after a visual change.
+Screenshots are `extras\website\site\img\app-home.jpg` and `app-library.jpg`, taken at 1920×1040 and scaled to 1600px wide. Replace them with fresh ones after a visual change.
 
 ## Updates
 
-Both files in `app to public` are all an update feed needs: `latest.json` sits beside the installer and points at it. Upload the folder somewhere public and put that address in `package.json` (`"updateFeed": "https://…/latest.json"`) before building, so every copy checks the same feed with nothing typed; a single copy can also be pointed at it under **Settings → Updates**. `node scripts/feed.js --base https://…/` writes the full download address into the feed for you.
+Both files in `app\release\app to public` are all an update feed needs: `latest.json` sits beside the installer and points at it. Upload the folder somewhere public and put that address in `app/package.json` (`"updateFeed": "https://…/latest.json"`) before building, so every copy checks the same feed with nothing typed; a single copy can also be pointed at it under **Settings → Updates**. `node app/scripts/feed.js --base https://…/` writes the full download address into the feed for you.
 
 Windows may show a SmartScreen warning ("unrecognized app") because the exe is not code-signed: **More info → Run anyway**. Code signing removes that prompt. If the folder is somewhere read-only such as `Program Files`, the library is kept in the user's Windows app data folder instead of next to the exe.
 
 ## Develop
 
+Run these from inside `app/`:
+
 ```sh
+cd app
 npm start          # run from source
-npm run pack       # rebuild working now\Save for Later-win32-x64\Save for Later.exe
-npm run installer  # rebuild app to public\Save for Later Setup 1.0.0.exe
+npm run pack       # rebuild release\working now\Save for Later-win32-x64\Save for Later.exe
+npm run installer  # rebuild release\app to public\Save for Later Setup 1.0.0.exe
+npm run site       # serve extras\website\site on http://127.0.0.1:4371
 node scripts/test-fetch.js <url>   # check a link without opening the app
 ```
 
@@ -81,6 +101,7 @@ MIT — see `LICENSE`. Changes are listed in `CHANGELOG.md`.
 ## Notes
 
 - Everything is portable: your links and covers live in `data\` right next to `Save for Later.exe`. Move the folder and it all comes with you.
+- **Settings → Backup → Export…** writes the whole library and every cover into one `.json` file; **Restore…** adds those videos back on this PC or another one. Restoring only adds: a link that is already saved is skipped, so an old backup can never overwrite a newer library. The app also keeps one automatic copy, `data\library.backup.json`, refreshed once a day. Since the library only exists on this PC, the welcome screen links to the backup and a one-time reminder appears after the tenth video.
 - `npm run pack` stashes `data\` before rebuilding and puts it back, so rebuilding never wipes your library.
 - `yt-dlp` ships in `resources\bin\`, so there is nothing to install. Sites change constantly, so Later also keeps it current by itself: once a day it asks GitHub for the newest release, checks the published SHA2-256 checksum, and writes the file to `data\bin\yt-dlp.exe`, which it prefers over the shipped copy. Nothing is asked of the viewer. `bin\NOTICE.txt` records the version that was shipped.
 - `ffmpeg` ships in `resources\bin\` too, so **Save audio (.mp3)** works on a PC with nothing installed, and the best picture can be merged with the best sound. Nothing outside the app folder is needed.
