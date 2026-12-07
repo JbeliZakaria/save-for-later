@@ -6,7 +6,9 @@ Paste a TikTok, Instagram, Facebook or YouTube link. It grabs the cover and titl
 
 ## Folders
 
-The app lives in `app/`; the website, docs, logo kit and dev helpers live in `extras/`. Only `README.md`, `LICENSE` and `CHANGELOG.md` sit at the root.
+The app lives in `app/` and the site in `extras/website/`. Only `README.md`, `LICENSE` and `CHANGELOG.md` sit at the root.
+
+The brand kit (logo sources, favicons, presentation), the local dev helpers and the release scripts that talk to my own accounts are not part of this repository — they only exist on my machine.
 
 | Folder | What is in it |
 | --- | --- |
@@ -16,9 +18,6 @@ The app lives in `app/`; the website, docs, logo kit and dev helpers live in `ex
 | `app/release/app to public/` | The installer, the portable zip and `latest.json` |
 | `extras/website/site/` | The landing page plus local copies of the binaries |
 | `extras/website/cloudflare-upload/` | The exact folder you drag into Cloudflare |
-| `extras/tools/` | Local site server and one-off check scripts |
-| `extras/docs/screenshots/` | Design and smoke-test screenshots |
-| `extras/Save-for-Later-Logo-Kit/` | Logos: svg, png, favicons and the presentation |
 
 ## Use it
 
