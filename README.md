@@ -25,6 +25,10 @@ Windows may show a SmartScreen warning ("unrecognized app") because the exe is n
 
 The app checks a small `latest.json` file on launch. When a newer build is out it offers an **Update** button, verifies the download and installs it in place — your library is untouched.
 
+## Licence
+
+Free to download and use on your own PC. The app is **not** open source: copying, editing, redistributing or republishing it — or a modified version of it — is not permitted. See [LICENSE](https://github.com/ZakariaJbeli/save-for-later/blob/main/LICENSE).
+
 ---
 
-Made by [Zakaria Jbeli](https://github.com/ZakariaJbeli) · MIT licence
+Made by [Zakaria Jbeli](https://github.com/ZakariaJbeli) · © 2026 · All rights reserved
