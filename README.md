@@ -6,7 +6,7 @@ Paste a TikTok, Instagram, Facebook or YouTube link. It grabs the cover and titl
 
 ## Folders
 
-The app lives in `app/` and the site in `extras/website/`. Only `README.md`, `LICENSE` and `CHANGELOG.md` sit at the root.
+The app lives in `app/`. Only `README.md`, `LICENSE` and `CHANGELOG.md` sit at the root.
 
 The brand kit (logo sources, favicons, presentation), the local dev helpers and the release scripts that talk to my own accounts are not part of this repository — they only exist on my machine.
 
@@ -16,8 +16,6 @@ The brand kit (logo sources, favicons, presentation), the local dev helpers and 
 | `app/scripts/`, `app/build/` | Build scripts and electron-builder resources |
 | `app/release/working now/` | The unpacked app produced by `npm run pack` |
 | `app/release/app to public/` | The installer, the portable zip and `latest.json` |
-| `extras/website/site/` | The landing page plus local copies of the binaries |
-| `extras/website/cloudflare-upload/` | The exact folder you drag into Cloudflare |
 
 ## Use it
 
@@ -56,13 +54,7 @@ The other person unpacks it anywhere and double-clicks **Save for Later.exe**.
 
 ## Landing page
 
-`extras\website\site\index.html` is the public page: screenshots, download buttons, privacy note and FAQ. Everything it needs is inside `extras\website\site\`, so uploading that folder is the whole job.
-
-1. Upload `extras\website\cloudflare-upload\` to any static host (Cloudflare Pages, GitHub Pages, Netlify — no build step).
-2. Put the host address in `package.json` (`"updateFeed": "https://…/downloads/latest.json"`) and run `node app/scripts/feed.js --base https://…/downloads/`, so the app's updates come from the same place as the download button.
-3. Re-copy `app\release\app to public\*` into `extras\website\site\downloads\` whenever you cut a new version (that folder is git-ignored; the page is source).
-
-Screenshots are `extras\website\site\img\app-home.jpg` and `app-library.jpg`, taken at 1920×1040 and scaled to 1600px wide. Replace them with fresh ones after a visual change.
+The public page (screenshots, download buttons, privacy note, FAQ) is hosted separately and is not part of this repository. It links straight to the files on the Releases page, so a release is all it needs.
 
 ## Updates
 
