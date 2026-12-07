@@ -8,8 +8,8 @@ Paste a TikTok, Instagram, Facebook or YouTube link. It grabs the cover and titl
 
 | | |
 | --- | --- |
-| **Installer** | [Save.for.Later.Setup.1.0.0.exe](../../releases/download/v1.0.0/Save.for.Later.Setup.1.0.0.exe) — 167 MB |
-| **Portable** | [Save.for.Later.1.0.0.win-x64.zip](../../releases/download/v1.0.0/Save.for.Later.1.0.0.win-x64.zip) — 212 MB |
+| **Installer** | [Save.for.Later.Setup.1.0.0.exe](https://github.com/ZakariaJbeli/save-for-later/releases/download/v1.0.0/Save.for.Later.Setup.1.0.0.exe) — 167 MB |
+| **Portable** | [Save.for.Later.1.0.0.win-x64.zip](https://github.com/ZakariaJbeli/save-for-later/releases/download/v1.0.0/Save.for.Later.1.0.0.win-x64.zip) — 212 MB |
 
 The installer puts a shortcut on your Desktop. The zip needs no install: unpack it anywhere and double-click **Save for Later.exe**.
 
